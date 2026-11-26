@@ -87,16 +87,10 @@ func run(p config.Paths, backend string, logger *log.Logger, writer *logs.RunLog
 		view.shown[item.ID] = item
 	}
 	view.tooltip = "SSH Proxy - right-click for status and controls"
+	// Windows can return S_FALSE from the position lookup for a registered icon.
+	// The tray menu uses the cursor position, so startup needs no icon bounds.
 	tray.SetIcon(TrayIcon(trayIconSize())).SetTooltip(view.tooltip).SetMenu(menu).Show()
 	defer tray.Remove()
-	// Bounds verifies that Shell_NotifyIcon succeeded; the library's fluent
-	// Show method intentionally does not return native initialization errors.
-	if runtime.GOOS == "windows" {
-		_, _, width, height := tray.Bounds()
-		if width == 0 || height == 0 {
-			return fmt.Errorf("Windows notification area unavailable; see %s", writer.Name())
-		}
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	desktop := &desktopOS{id: p.ID, log: writer}
 	controller := NewController(cliBackend{paths: p, exe: backend, log: writer}, desktop, view, logger, p, filepath.Dir(backend), scripts)
